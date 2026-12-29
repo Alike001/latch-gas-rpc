@@ -8,8 +8,8 @@ export const ABOUT = {
   intent: "GAS_PRICE_GENERAL",
   description:
     "Current gas price for an EVM chain, read straight from the chain's own JSON-RPC nodes rather than a gas-tracker " +
-    "website: next block base fee plus the median priority tip over the last 20 blocks (eth_feeHistory), or the node's " +
-    "eth_gasPrice on chains that ignore tips. Two independent RPC providers are asked and their agreement reported; " +
+    "website: the node's own eth_gasPrice, with the latest base fee and the median priority tip over the last 20 blocks " +
+    "(eth_feeHistory) beside it on EIP-1559 chains. Two independent RPC providers are asked and their agreement reported; " +
     "the transfer fee is 21,000 gas at that price, in USD at Coinbase's spot rate.",
   endpoint: "GET /gas?chain=<name or chain id>",
   chains: CHAINS.map((c) => ({ chain: c.name, chain_id: c.chainId, accepts: [c.key, ...c.aliases] })),
