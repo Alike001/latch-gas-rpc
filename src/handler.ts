@@ -18,6 +18,24 @@ export const ABOUT = {
   source_code: "https://github.com/Alike001/latch-gas-rpc",
 };
 
+/** The answer a buyer reads. ?detail=full adds both providers' readings, the method and notes. */
+export function compact(a: Awaited<ReturnType<typeof gasPrice>>) {
+  const fee = a.transfer_fee_usd !== null ? "$" + a.transfer_fee_usd : `${a.transfer_fee_native} ${a.native_token}`;
+  const split = a.base_fee_gwei !== null && a.priority_fee_gwei !== null ? ` (base fee ${a.base_fee_gwei} + tip ${a.priority_fee_gwei})` : "";
+  return {
+    chain: a.chain,
+    chain_id: a.chain_id,
+    gas_price_gwei: a.gas_price_gwei,
+    base_fee_gwei: a.base_fee_gwei,
+    priority_fee_gwei: a.priority_fee_gwei,
+    transfer_fee_usd: a.transfer_fee_usd,
+    as_of: a.as_of,
+    block: a.block,
+    answer: `Gas on ${a.chain} is ${a.gas_price_gwei} gwei${split} at block ${a.block}; a plain ${a.native_token} transfer (21,000 gas) costs about ${fee}${a.note ? `. ${a.note}` : ""}.`,
+    source: `${a.chain} JSON-RPC nodes (${a.providers.map((p) => p.provider).join(", ")})${a.providers_agree ? ", readings agree" : ""}`,
+  };
+}
+
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader("content-type", "application/json; charset=utf-8");
@@ -39,7 +57,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   try {
     const answer = await gasPrice(findChain(input));
     console.log(JSON.stringify({ chain: answer.chain, gwei: answer.gas_price_gwei, agree: answer.providers_agree }));
-    send(res, 200, answer);
+    send(res, 200, url.searchParams.get("detail") === "full" ? answer : compact(answer));
   } catch (error) {
     if (error instanceof GasError) return send(res, error.status, { error: error.code, message: error.message, chain: input });
     console.error(error);

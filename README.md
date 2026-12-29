@@ -9,7 +9,7 @@ Gas trackers (Owlracle, Etherscan, Blocknative) are websites in front of nodes. 
 | EIP-1559 chains (Ethereum, Polygon PoS, Avalanche, Gnosis, Linea, Celo, Sonic) | Next block's base fee + the median priority tip over the last 20 blocks (`eth_feeHistory`, 50th percentile, empty blocks ignored) |
 | Chains that ignore or fix tips, or where wallets use the node's suggestion (Arbitrum One, BNB Smart Chain, Scroll, Mantle, and the OP Stack chains Base, OP Mainnet and Unichain) | The node's `eth_gasPrice` |
 
-Each provider's `eth_chainId` is checked, so a misrouted RPC can't answer for the wrong chain. Both readings are returned, with `providers_agree` (within 25%).
+Each provider's `eth_chainId` is checked, so a misrouted RPC can't answer for the wrong chain. Both readings are returned under `&detail=full`, with `providers_agree` (within 25%); the default answer names the providers and says when they agree.
 
 The transfer fee is 21,000 gas at that price, in the native token and in USD at Coinbase's spot rate. It is only priced where Coinbase lists the exact asset; Mantle and Celo get `null` rather than a guessed price.
 
@@ -19,9 +19,12 @@ The transfer fee is 21,000 gas at that price, in the native token and in USD at 
 ## Try it
 
 ```bash
-curl -s "https://latch-gas-rpc.vercel.app/gas?chain=ethereum" | jq '{gas_price_gwei, base_fee_gwei, priority_fee_gwei, transfer_fee_usd, providers_agree, block}'
-curl -s "https://latch-gas-rpc.vercel.app/gas?chain=137" | jq
+curl -s "https://latch-gas-rpc.vercel.app/gas?chain=ethereum" | jq '{gas_price_gwei, base_fee_gwei, priority_fee_gwei, transfer_fee_usd, answer}'
+curl -s "https://latch-gas-rpc.vercel.app/gas?chain=137&detail=full" | jq
 ```
+
+The default answer is short: the intent's fields, the source, and one plain sentence in `answer`. Add `&detail=full` to get every intermediate value as well.
+
 
 Readings on 2026-12-29, about 15:00 UTC:
 

@@ -51,26 +51,18 @@ input_schema:
 
 output_schema:
   type: object
-  required: [chain, chain_id, gas_price_gwei, as_of]
+  required: [chain, chain_id, gas_price_gwei, as_of, answer]
   properties:
     chain: { type: string }
     chain_id: { type: integer }
     gas_price_gwei: { type: number }
     base_fee_gwei: { type: [number, "null"] }
     priority_fee_gwei: { type: [number, "null"] }
-    node_gas_price_gwei: { type: number }
-    transfer_fee_usd: { type: [number, "null"] }
-    transfer_fee_native: { type: number }
-    native_token: { type: string }
-    native_usd: { type: [number, "null"] }
-    as_of: { type: string }
+    transfer_fee_usd: { type: [number, "null"], description: "21,000 gas at this price, at Coinbase spot; null when the token has no Coinbase market" }
+    as_of: { type: string, description: "Timestamp of the block read" }
     block: { type: integer }
-    method: { type: string }
-    providers_agree: { type: [boolean, "null"] }
-    providers: { type: array }
-    provider_errors: { type: array }
-    price_source: { type: [string, "null"] }
-    note: { type: [string, "null"] }
+    answer: { type: string, description: "The price and transfer cost in one plain sentence" }
+    source: { type: string }
 
 intent_mapping:
   GAS_PRICE_GENERAL:
@@ -84,5 +76,8 @@ intent_mapping:
       as_of: { path: as_of }
 
 semantics:
+  signal_mapping:
+    label_field: gas_price_gwei
+    reason_field: answer
   supported_intents:
     - GAS_PRICE_GENERAL
