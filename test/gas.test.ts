@@ -68,14 +68,16 @@ describe("compact answer", () => {
   it("keeps the intent fields and says the price in one sentence", async () => {
     const { compact } = await import("../src/handler.js");
     const full = {
-      chain: "Ethereum mainnet", chain_id: 1, gas_price_gwei: 0.335, base_fee_gwei: 0.2851, priority_fee_gwei: 0.04996,
+      chain: "Ethereum mainnet", chain_key: "ethereum", chain_id: 1, gas_price_gwei: 0.335, base_fee_gwei: 0.2851, priority_fee_gwei: 0.04996,
       node_gas_price_gwei: 0.33, transfer_fee_usd: 0.0109, transfer_fee_native: 0.0000070, native_token: "ETH", native_usd: 1550,
       as_of: "2026-12-29T15:13:35.000Z", block: 26736793, method: "fee history", providers_agree: true,
       providers: [{ provider: "a.example" }, { provider: "b.example" }], provider_errors: [], price_source: "coinbase", note: null,
     } as unknown as Parameters<typeof compact>[0];
     const short = compact(full);
-    expect(short).toMatchObject({ chain: "Ethereum mainnet", chain_id: 1, gas_price_gwei: 0.335, transfer_fee_usd: 0.0109, as_of: "2026-12-29T15:13:35.000Z" });
-    expect(short.answer).toBe("Gas on Ethereum mainnet is 0.335 gwei (base fee 0.2851 + tip 0.04996) at block 26736793; a plain ETH transfer (21,000 gas) costs about $0.0109.");
+    expect(short).toMatchObject({ chain: "ethereum", chain_name: "Ethereum mainnet", chain_id: 1, gas_price_gwei: 0.335, transfer_fee_usd: 0.0109, as_of: "2026-12-29T15:13:35.000Z" });
+    expect(short.answer).toBe(
+      "The current gas price on Ethereum mainnet is 0.335 gwei (block 26736793, 2026-12-29T15:13:35.000Z). The base fee is 0.2851 gwei and the median priority tip is 0.04996 gwei. A plain ETH transfer (21,000 gas) costs about $0.0109.",
+    );
     expect(short.source).toBe("Ethereum mainnet JSON-RPC nodes (a.example, b.example), readings agree");
     expect(short).not.toHaveProperty("providers");
   });

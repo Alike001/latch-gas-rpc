@@ -7,9 +7,9 @@ description: >-
   Current gas price for 14 EVM chains (Ethereum, Base, Arbitrum One, OP Mainnet,
   Polygon PoS, BNB Smart Chain, Avalanche C-Chain, Gnosis, Linea, Scroll, Mantle,
   Celo, Sonic, Unichain), read straight from each chain's own JSON-RPC nodes, not
-  a gas-tracker website. EIP-1559 chains: next block base fee plus the median
-  priority tip over the last 20 blocks (eth_feeHistory); other chains: the node's
-  eth_gasPrice. Two independent RPC providers are asked and checked to serve the
+  a gas-tracker website. The price is the node's own eth_gasPrice; on EIP-1559
+  chains the latest base fee and the median priority tip over the last 20 blocks
+  (eth_feeHistory) are returned beside it. Two independent RPC providers are asked and checked to serve the
   right chain id; their agreement is reported. Also returns the 21,000-gas
   transfer fee in the native token and in USD (Coinbase spot), the block and its
   time.
@@ -47,13 +47,14 @@ input_schema:
   required: [chain]
   additionalProperties: false
   properties:
-    chain: { type: string }
+    chain: { type: string, description: "Chain name or numeric chain id, e.g. ethereum, base, 137" }
 
 output_schema:
   type: object
   required: [chain, chain_id, gas_price_gwei, as_of, answer]
   properties:
-    chain: { type: string }
+    chain: { type: string, description: "Short chain name, e.g. ethereum, base, optimism" }
+    chain_name: { type: string, description: "Full chain name, e.g. Ethereum mainnet" }
     chain_id: { type: integer }
     gas_price_gwei: { type: number }
     base_fee_gwei: { type: [number, "null"] }

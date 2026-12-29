@@ -68,6 +68,7 @@ export interface ProviderReading {
   base_fee_gwei: number | null;
   priority_fee_gwei: number | null;
   node_gas_price_gwei: number;
+  suggested_fee_gwei: number | null;
 }
 
 async function readProvider(chain: Chain, url: string): Promise<ProviderReading> {
@@ -81,15 +82,18 @@ async function readProvider(chain: Chain, url: string): Promise<ProviderReading>
   if (hex(chainId) !== chain.chainId) throw new Error(`${new URL(url).host} serves chain ${hex(chainId)}, not ${chain.chainId}`);
   const node = hex(nodePrice) / GWEI;
   const fromHistory = history ? priceFromHistory(history) : null;
-  const price = fromHistory && fromHistory.priceGwei > 0 ? fromHistory.priceGwei : node;
+  // The current gas price is the node's own eth_gasPrice, the figure wallets and explorers show.
+  // Next base fee + median tip is kept separately as a fee suggestion.
+  const price = node;
   return {
     provider: new URL(url).host,
     chain_id: chain.chainId,
     block: hex(block.number),
     block_time: new Date(hex(block.timestamp) * 1000).toISOString(),
     gas_price_gwei: price,
-    base_fee_gwei: fromHistory ? fromHistory.baseFeeGwei : block.baseFeePerGas ? hex(block.baseFeePerGas) / GWEI : null,
+    base_fee_gwei: block.baseFeePerGas ? hex(block.baseFeePerGas) / GWEI : null,
     priority_fee_gwei: fromHistory ? fromHistory.tipGwei : null,
+    suggested_fee_gwei: fromHistory && fromHistory.priceGwei > 0 ? fromHistory.priceGwei : null,
     node_gas_price_gwei: node,
   };
 }
@@ -143,6 +147,8 @@ export async function gasPrice(chain: Chain) {
     base_fee_gwei: primary.base_fee_gwei === null ? null : sig(primary.base_fee_gwei),
     priority_fee_gwei: primary.priority_fee_gwei === null ? null : sig(primary.priority_fee_gwei),
     node_gas_price_gwei: sig(primary.node_gas_price_gwei),
+    suggested_fee_gwei: primary.suggested_fee_gwei === null ? null : sig(primary.suggested_fee_gwei),
+    chain_key: chain.key,
     transfer_fee_usd: usd === null ? null : Number((transferEth * usd).toPrecision(3)),
     transfer_fee_native: Number(transferEth.toPrecision(3)),
     native_token: chain.native,
@@ -151,7 +157,7 @@ export async function gasPrice(chain: Chain) {
     block: primary.block,
     method:
       chain.pricing === "eip1559"
-        ? "next block base fee + median priority tip over the last 20 blocks (eth_feeHistory), read from the chain's RPC nodes"
+        ? "the node's eth_gasPrice; base fee from the latest block; priority_fee and suggested_fee (next base fee + median tip) from eth_feeHistory over 20 blocks"
         : "the node's eth_gasPrice (this chain ignores or fixes priority tips)",
     providers_agree: agreed,
     providers: ok.map((r) => ({ provider: r.provider, block: r.block, gas_price_gwei: sig(r.gas_price_gwei) })),

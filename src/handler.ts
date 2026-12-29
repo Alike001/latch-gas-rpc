@@ -20,10 +20,16 @@ export const ABOUT = {
 
 /** The answer a buyer reads. ?detail=full adds both providers' readings, the method and notes. */
 export function compact(a: Awaited<ReturnType<typeof gasPrice>>) {
-  const fee = a.transfer_fee_usd !== null ? "$" + a.transfer_fee_usd : `${a.transfer_fee_native} ${a.native_token}`;
-  const split = a.base_fee_gwei !== null && a.priority_fee_gwei !== null ? ` (base fee ${a.base_fee_gwei} + tip ${a.priority_fee_gwei})` : "";
+  const fee = a.transfer_fee_usd !== null ? "about $" + a.transfer_fee_usd : `${a.transfer_fee_native} ${a.native_token}`;
+  const parts = [
+    `The current gas price on ${a.chain} is ${a.gas_price_gwei} gwei (block ${a.block}, ${a.as_of}).`,
+    a.base_fee_gwei !== null ? `The base fee is ${a.base_fee_gwei} gwei${a.priority_fee_gwei !== null ? ` and the median priority tip is ${a.priority_fee_gwei} gwei` : ""}.` : "",
+    `A plain ${a.native_token} transfer (21,000 gas) costs ${fee}${a.transfer_fee_usd === null ? " (no USD market for this token)" : ""}.`,
+    a.note ? `${a.note}.` : "",
+  ];
   return {
-    chain: a.chain,
+    chain: a.chain_key,
+    chain_name: a.chain,
     chain_id: a.chain_id,
     gas_price_gwei: a.gas_price_gwei,
     base_fee_gwei: a.base_fee_gwei,
@@ -31,7 +37,7 @@ export function compact(a: Awaited<ReturnType<typeof gasPrice>>) {
     transfer_fee_usd: a.transfer_fee_usd,
     as_of: a.as_of,
     block: a.block,
-    answer: `Gas on ${a.chain} is ${a.gas_price_gwei} gwei${split} at block ${a.block}; a plain ${a.native_token} transfer (21,000 gas) costs about ${fee}${a.note ? `. ${a.note}` : ""}.`,
+    answer: parts.filter(Boolean).join(" "),
     source: `${a.chain} JSON-RPC nodes (${a.providers.map((p) => p.provider).join(", ")})${a.providers_agree ? ", readings agree" : ""}`,
   };
 }

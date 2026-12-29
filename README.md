@@ -4,10 +4,7 @@ A [Telegraph](https://anjoman.ai) Miner for **`GAS_PRICE_GENERAL`**: *what does 
 
 Gas trackers (Owlracle, Etherscan, Blocknative) are websites in front of nodes. This Miner skips them and asks **the chain's own JSON-RPC nodes**, at two independent providers (PublicNode and dRPC), for each request:
 
-| Chain kind | Price returned as `gas_price_gwei` |
-|---|---|
-| EIP-1559 chains (Ethereum, Polygon PoS, Avalanche, Gnosis, Linea, Celo, Sonic) | Next block's base fee + the median priority tip over the last 20 blocks (`eth_feeHistory`, 50th percentile, empty blocks ignored) |
-| Chains that ignore or fix tips, or where wallets use the node's suggestion (Arbitrum One, BNB Smart Chain, Scroll, Mantle, and the OP Stack chains Base, OP Mainnet and Unichain) | The node's `eth_gasPrice` |
+`gas_price_gwei` is the node's own `eth_gasPrice`, the figure wallets and explorers show as the current gas price. On EIP-1559 chains (Ethereum, Polygon PoS, Avalanche, Gnosis, Linea, Celo, Sonic) the answer also gives the latest block's base fee and the median priority tip over the last 20 blocks (`eth_feeHistory`, 50th percentile, empty blocks ignored); `&detail=full` adds `suggested_fee_gwei`, the next block's base fee plus that tip. Arbitrum ignores tips, and the OP Stack chains (Base, OP Mainnet, Unichain) add an L1 data fee that is not included.
 
 Each provider's `eth_chainId` is checked, so a misrouted RPC can't answer for the wrong chain. Both readings are returned under `&detail=full`, with `providers_agree` (within 25%); the default answer names the providers and says when they agree.
 
