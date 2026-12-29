@@ -1,0 +1,88 @@
+version: "1"
+kind: miner
+slug: latch-gas-rpc
+protocol: generic
+name: Latch Gas Price from RPC
+description: >-
+  Current gas price for 14 EVM chains (Ethereum, Base, Arbitrum One, OP Mainnet,
+  Polygon PoS, BNB Smart Chain, Avalanche C-Chain, Gnosis, Linea, Scroll, Mantle,
+  Celo, Sonic, Unichain), read straight from each chain's own JSON-RPC nodes, not
+  a gas-tracker website. EIP-1559 chains: next block base fee plus the median
+  priority tip over the last 20 blocks (eth_feeHistory); other chains: the node's
+  eth_gasPrice. Two independent RPC providers are asked and checked to serve the
+  right chain id; their agreement is reported. Also returns the 21,000-gas
+  transfer fee in the native token and in USD (Coinbase spot), the block and its
+  time.
+base_url: https://latch-gas-rpc.vercel.app
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 15
+circuit_threshold: 3
+circuit_cooldown_seconds: 15
+
+endpoints:
+  - path: /gas
+    external_path: /gas
+    method: GET
+    description: >-
+      What is the gas price on this chain right now? Returns gas_price_gwei, the
+      base fee and priority tip, the transfer fee in USD and the block it was read
+      at. Example: chain=ethereum (also base, arbitrum, polygon, bnb chain, a chain
+      id such as 137).
+    intents:
+      - GAS_PRICE_GENERAL
+    params:
+      query:
+        required:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: >-
+              EVM chain by name or chain id: Ethereum, Base, Arbitrum One, OP
+              Mainnet, Polygon PoS, BNB Smart Chain, Avalanche C-Chain, Gnosis,
+              Linea, Scroll, Mantle, Celo, Sonic, Unichain.
+
+input_schema:
+  type: object
+  required: [chain]
+  additionalProperties: false
+  properties:
+    chain: { type: string }
+
+output_schema:
+  type: object
+  required: [chain, chain_id, gas_price_gwei, as_of]
+  properties:
+    chain: { type: string }
+    chain_id: { type: integer }
+    gas_price_gwei: { type: number }
+    base_fee_gwei: { type: [number, "null"] }
+    priority_fee_gwei: { type: [number, "null"] }
+    node_gas_price_gwei: { type: number }
+    transfer_fee_usd: { type: [number, "null"] }
+    transfer_fee_native: { type: number }
+    native_token: { type: string }
+    native_usd: { type: [number, "null"] }
+    as_of: { type: string }
+    block: { type: integer }
+    method: { type: string }
+    providers_agree: { type: [boolean, "null"] }
+    providers: { type: array }
+    provider_errors: { type: array }
+    price_source: { type: [string, "null"] }
+    note: { type: [string, "null"] }
+
+intent_mapping:
+  GAS_PRICE_GENERAL:
+    endpoint: /gas
+    input:
+      chain: { from: chain }
+    output:
+      chain: { path: chain }
+      gas_price_gwei: { path: gas_price_gwei }
+      transfer_fee_usd: { path: transfer_fee_usd }
+      as_of: { path: as_of }
+
+semantics:
+  supported_intents:
+    - GAS_PRICE_GENERAL

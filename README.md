@@ -1,0 +1,63 @@
+# Latch Gas Price from RPC
+
+A [Telegraph](https://anjoman.ai) Miner for **`GAS_PRICE_GENERAL`**: *what does a transaction cost on this chain right now?*
+
+Gas trackers (Owlracle, Etherscan, Blocknative) are websites in front of nodes. This Miner skips them and asks **the chain's own JSON-RPC nodes**, at two independent providers (PublicNode and dRPC), for each request:
+
+| Chain kind | Price returned as `gas_price_gwei` |
+|---|---|
+| EIP-1559 chains (Ethereum, Polygon PoS, Avalanche, Gnosis, Linea, Celo, Sonic) | Next block's base fee + the median priority tip over the last 20 blocks (`eth_feeHistory`, 50th percentile, empty blocks ignored) |
+| Chains that ignore or fix tips, or where wallets use the node's suggestion (Arbitrum One, BNB Smart Chain, Scroll, Mantle, and the OP Stack chains Base, OP Mainnet and Unichain) | The node's `eth_gasPrice` |
+
+Each provider's `eth_chainId` is checked, so a misrouted RPC can't answer for the wrong chain. Both readings are returned, with `providers_agree` (within 25%).
+
+The transfer fee is 21,000 gas at that price, in the native token and in USD at Coinbase's spot rate. It is only priced where Coinbase lists the exact asset; Mantle and Celo get `null` rather than a guessed price.
+
+- **Live:** https://latch-gas-rpc.vercel.app
+- **Hosting:** Vercel serverless (Node.js 22).
+
+## Try it
+
+```bash
+curl -s "https://latch-gas-rpc.vercel.app/gas?chain=ethereum" | jq '{gas_price_gwei, base_fee_gwei, priority_fee_gwei, transfer_fee_usd, providers_agree, block}'
+curl -s "https://latch-gas-rpc.vercel.app/gas?chain=137" | jq
+```
+
+Readings on 2026-12-29, about 15:00 UTC:
+
+| Chain | gwei | Transfer (USD) | Providers agree |
+|---|---|---|---|
+| Ethereum | 0.28 | 0.0091 | yes |
+| Base | 0.006 | 0.0002 | yes |
+| Arbitrum One | 0.020 | 0.00066 | yes |
+| Polygon PoS | 329 | 0.00038 | yes |
+| BNB Smart Chain | 0.05 | 0.00048 | yes |
+| Avalanche C-Chain | 20.1 | 0.0024 | yes |
+
+## Refusals
+
+| Input | Status | `error` |
+|---|---|---|
+| Non-EVM chain (Bitcoin, Solana, TON, …): no gwei gas price | 422 | `not_an_evm_chain` |
+| Unknown chain | 404 | `unknown_chain` |
+| Neither RPC provider answers | 502 | `rpc_unavailable` |
+
+Free public RPC tiers throttle bursts, so each call gets one retry on 408, 429 or 5xx.
+
+## Limits
+
+- **Rollup L1 data fees are not included** (Base, OP Mainnet, Unichain, Scroll); `note` says so on those chains. The real transfer cost there is higher than `transfer_fee_usd`.
+- The tip is a recent median, not a guaranteed inclusion price for the next block.
+- xDAI on Gnosis is priced at Coinbase's DAI-USD rate.
+
+## Run and test
+
+```bash
+npm install
+npm test          # chain matching, fee-history maths, agreement
+npm run serve     # local server on :3000
+```
+
+## Licence
+
+MIT.
