@@ -58,6 +58,16 @@ npm test          # chain matching, fee-history maths, agreement
 npm run serve     # local server on :3000
 ```
 
+## On Telegraph
+
+- **Miner 7726** on the Telegraph network (Ethereum Sepolia testnet), floor price $0.01 test USDC.
+- Live endpoint: [https://latch-gas-rpc.vercel.app/gas](https://latch-gas-rpc.vercel.app/gas), hosted on Vercel.
+- Validation by Telegraph's own validator:
+  - `GAS_PRICE_GENERAL`: **Approved**, passed 3 of 4 graded questions; needed 3 (2026-12-29 16:02 UTC).
+  Check it yourself: `curl https://devnode.telegraphprotocol.com/api/miners/7726/validation`
+- Bought through Telegraph MCP: receipt `0x0a1d765c…2654b6`, recorded in [`evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json`](https://github.com/Alike001/latch/blob/main/evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json).
+- Part of [Latch](https://github.com/Alike001/latch), Telegraph Season II Part 2. The demo video and every Miner's results are in [`docs/PART2_SUBMISSION.md`](https://github.com/Alike001/latch/blob/main/docs/PART2_SUBMISSION.md).
+
 ## Licence
 
 MIT.
